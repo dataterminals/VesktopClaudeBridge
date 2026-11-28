@@ -1,0 +1,3 @@
+# The CSP hashes in pages/ cover the exact bytes of each inline script and style,
+# so those files keep LF everywhere, or a CRLF checkout fails scripts/pages-csp.mjs --check.
+pages/** text eol=lf

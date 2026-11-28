@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LT3LS+DzqVjLst+/Y5noqqdV4QuMNvattDOemsFLR04='; style-src 'sha256-zI4q5GQdZGKK3aDAWVxOT04kOfTGBNb+iXyUBmtT7BQ='; base-uri 'none'; form-action 'none'">
+<title>Open in Vesktop</title>
+<style>
+:root { color-scheme: light dark; --bg: #f6f6f8; --fg: #1e1f22; --muted: #5c5e66; --accent: #5865f2; --accent-fg: #ffffff; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1e1f22; --fg: #f2f3f5; --muted: #b5bac1; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 28rem; text-align: center; }
+h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; }
+p { margin: 0 0 1.25rem; color: var(--muted); }
+a { display: inline-block; padding: 0.6rem 1.2rem; border-radius: 6px; background: var(--accent); color: var(--accent-fg); text-decoration: none; font-weight: 600; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="status">Opening in Vesktop…</h1>
+<p id="detail">If nothing happens, use the button.</p>
+<a id="open" href="#" hidden>Open in Vesktop</a>
+</main>
+<script>
+(() => {
+    "use strict";
+    // A Discord server, channel or message, by id, and nothing else. This page
+    // never sends anyone anywhere but Discord, so a link to it can't be bent
+    // into a redirect. The ids ride after the #, which browsers don't send to
+    // the server, so GitHub never sees them.
+    const DISCORD_PATH = /^\/channels\/(?:@me|\d{15,21})(?:\/\d{15,21}){0,2}$/;
+    const status = document.getElementById("status");
+    const detail = document.getElementById("detail");
+    const button = document.getElementById("open");
+    const path = location.hash.slice(1);
+    if (!DISCORD_PATH.test(path)) {
+        status.textContent = "That isn't a Discord channel or message link.";
+        detail.textContent = "Nothing was opened.";
+        return;
+    }
+    const link = "discord://-" + path;
+    button.href = link;
+    button.hidden = false;
+    location.href = link;
+    setTimeout(() => {
+        status.textContent = "Sent to Vesktop.";
+        detail.textContent = "You can close this tab.";
+    }, 1500);
+})();
+</script>
+</body>
+</html>

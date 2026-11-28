@@ -239,15 +239,27 @@ Note that the two configs are separate stores, not one shared one — changes yo
 
 ## Links that open the message in Vesktop
 
-To jump to a message from anywhere on this machine, a chat with Claude included, write the link like this:
+A link can open a message in Vesktop, whether Vesktop is running or not. There are two forms, for two kinds of place:
 
 ```
+https://dataterminals.github.io/VesktopClaudeBridge/open/#/channels/<guild id>/<channel id>/<message id>
 discord://-/channels/<guild id>/<channel id>/<message id>
 ```
 
-For a DM, `@me` goes where the guild id would be: `discord://-/channels/@me/<channel id>/<message id>`. Clicking the link focuses Vesktop and opens that message, whether Vesktop was already running or not. A `https://discord.com/channels/...` link opens in the browser instead, because Windows sends `https:` to the default browser.
+- **The https form is for apps that only open web links.** The Claude desktop app is one: it silently drops `discord://` links. Clicking opens a small page in the default browser ([`pages/open/index.html`](pages/open/index.html)), and the page hands the link to Vesktop. The first time, the browser asks whether to open Vesktop. Tick "Always allow" and it stops asking. The tab then says it's done and can be closed.
+- **The `discord://` form works anywhere that passes links to Windows**, such as Win+R, a browser's address bar and most apps. It skips the browser entirely.
 
-How it gets there:
+For a DM, `@me` goes where the guild id would be: `.../channels/@me/<channel id>/<message id>`. Dropping the message id links the channel, and dropping the channel id too links the server. A plain `https://discord.com/channels/...` link opens Discord in the browser instead, because Windows sends `https:` to the default browser.
+
+The page, and why it's safe to leave public:
+
+- It only ever opens `discord://-/channels/...`, and only when everything after the `#` is a channel path made of ids: `/channels/<id or @me>`, then up to two more `/<id>`, all digits. Anything else shows "That isn't a Discord channel or message link" and goes nowhere. So a link to it can't be bent into a redirect to another site, an invite or a settings page.
+- The ids ride after the `#`, which browsers never send to the server. GitHub sees a visit to `/open/` and never learns which message.
+- It loads nothing from anywhere. One inline script and one inline style are pinned by hash in a `Content-Security-Policy` meta tag (`default-src 'none'`). After editing either, run `node scripts/pages-csp.mjs` to refresh the hashes, commit, then run `node scripts/publish-pages.mjs`. That pushes the committed `pages/` tree, and nothing else, to the `gh-pages` branch, which GitHub Pages serves. It refuses stale hashes, because a stale hash makes the page load and do nothing.
+- With "Always allow" ticked, any page on `dataterminals.github.io` can open Vesktop links without asking. The worst that can do is switch your client to a channel you can already see, which any Discord message link does anyway.
+- Only `pages/` is published. The rest of the repo, `docs/` included, isn't served by Pages.
+
+How a `discord://` link gets into Vesktop:
 
 - Vesktop registers itself as the `discord:` handler on every launch (`setAsDefaultProtocolClient("discord")`), so Windows runs `vesktop.exe "<link>"`. No registry change is needed. Pointing the key anywhere else wouldn't last anyway, because the next launch puts it back.
 - **Vesktop not running.** The new process is the only instance, and Vesktop opens `discord.com/<path>` from the link. That's stock Vesktop; this plugin isn't involved.
@@ -259,6 +271,8 @@ None of this goes through the sidecar. The link stays inside the client, so it w
 Each link it handles leaves one line in `%APPDATA%\vesktop-claude-bridge\deeplinks.log`. The line holds the path and an outcome: `ok`, `plugin-off`, or `gave up` when the client never finished loading. A link that never shows up there didn't reach Vesktop at all.
 
 `native.ts` runs in Vesktop's main process, so `Ctrl+R` doesn't reload it. After a rebuild that changes it, quit Vesktop from the tray and start it again.
+
+Starting Vesktop from a Claude session, in the packaged (Store/MSIX) Claude desktop app, puts it inside the app's file container. Files it writes land in the app's private copy of AppData, its log included. Worse, its updater then installs the new version there and removes the real one. Start it through the shell instead, with `explorer.exe "<path to vesktop.exe or its shortcut>"`. The same goes for sending a test link: `explorer.exe "discord://-/channels/..."`.
 
 ## Tools
 
