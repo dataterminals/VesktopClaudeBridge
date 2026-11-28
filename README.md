@@ -237,6 +237,29 @@ Clear *Vencord Location* in Vesktop settings and it reverts to the Vencord it ma
 
 Note that the two configs are separate stores, not one shared one — changes you make under Equicord don't appear in the Vesktop-managed Vencord, and vice versa.
 
+## Links that open the message in Vesktop
+
+To jump to a message from anywhere on this machine, a chat with Claude included, write the link like this:
+
+```
+discord://-/channels/<guild id>/<channel id>/<message id>
+```
+
+For a DM, `@me` goes where the guild id would be: `discord://-/channels/@me/<channel id>/<message id>`. Clicking the link focuses Vesktop and opens that message, whether Vesktop was already running or not. A `https://discord.com/channels/...` link opens in the browser instead, because Windows sends `https:` to the default browser.
+
+How it gets there:
+
+- Vesktop registers itself as the `discord:` handler on every launch (`setAsDefaultProtocolClient("discord")`), so Windows runs `vesktop.exe "<link>"`. No registry change is needed. Pointing the key anywhere else wouldn't last anyway, because the next launch puts it back.
+- **Vesktop not running.** The new process is the only instance, and Vesktop opens `discord.com/<path>` from the link. That's stock Vesktop; this plugin isn't involved.
+- **Vesktop already running.** The new process loses the single-instance lock and quits, and the running one receives `second-instance` with the link in its arguments. Vesktop 1.6.8 and older only focuses the window there, so the link is lost. [`plugin/native.ts`](plugin/native.ts) fills that gap. Equicord bundles a userplugin's `native.ts` into the main process, where it listens for `second-instance`, takes the path out of the link, and runs Discord's own `NavigationRouter.transitionTo(path)` in the main window. That's the same call Discord makes when you click a message link inside the app.
+- **Vesktop 1.6.9 and newer** do this themselves (`openDeepLink`), and `native.ts` stands down on those versions so a link never navigates twice. Its log says so at launch.
+
+None of this goes through the sidecar. The link stays inside the client, so it works the same with every sidecar stopped. Turning the plugin off in Equicord settings turns this off too: the link still focuses Vesktop and goes nowhere else, which is what stock 1.6.8 does.
+
+Each link it handles leaves one line in `%APPDATA%\vesktop-claude-bridge\deeplinks.log`. The line holds the path and an outcome: `ok`, `plugin-off`, or `gave up` when the client never finished loading. A link that never shows up there didn't reach Vesktop at all.
+
+`native.ts` runs in Vesktop's main process, so `Ctrl+R` doesn't reload it. After a rebuild that changes it, quit Vesktop from the tray and start it again.
+
 ## Tools
 
 | Tool | Use it when |
