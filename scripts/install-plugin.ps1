@@ -120,7 +120,17 @@ function Set-VesktopAliases {
             throw "'$from' was last written $written, before the build started $NewerThan - so the build did not actually produce it. Something failed quietly; re-run and read the pnpm output above."
         }
 
-        Copy-Item $from -Destination (Join-Path $DistDir $aliases[$real]) -Force
+        # The alias can already be the same file: once hardlinked to its source,
+        # the build's in-place write updates both names, and Copy-Item onto
+        # itself fails with "being used by another process" after a good build.
+        # Same mtime and size as a file this build just wrote means it's current.
+        $to = Join-Path $DistDir $aliases[$real]
+        if ((Test-Path $to) -and (Get-Item $to).LastWriteTime -eq $written -and (Get-Item $to).Length -eq (Get-Item $from).Length) {
+            Write-Host "  $real -> $($aliases[$real]) (already current)"
+            continue
+        }
+
+        Copy-Item $from -Destination $to -Force
         Write-Host "  $real -> $($aliases[$real])"
     }
 
