@@ -25,7 +25,9 @@ const tree = git("rev-parse", "HEAD:pages");
 
 let parent = "";
 try {
-    git("fetch", "--quiet", "origin", "gh-pages");
+    // Quiet: on the first publish there's no gh-pages, and git's "couldn't
+    // find remote ref" would read like a failure.
+    execFileSync("git", ["fetch", "--quiet", "origin", "refs/heads/gh-pages"], { cwd: repoRoot, stdio: "ignore" });
     parent = git("rev-parse", "--verify", "--quiet", "FETCH_HEAD");
 } catch {
     // No gh-pages yet: this is the first publish.
